@@ -4,5 +4,6 @@ uploads/*
 !uploads/.gitkeep
 outputs/*
 !outputs/.gitkeep
+editor/fonts/*.ttf
 .venv/
 venv/

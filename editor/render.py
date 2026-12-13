@@ -2,9 +2,12 @@
 pass (loudness normalization, fades, burned subtitles, 9:16 crop) and
 shorts rendering.
 """
+import io
 import os
 import shutil
 import tempfile
+import urllib.request
+import zipfile
 
 from .ffmpeg_utils import FFMPEG, run, probe
 from .subtitles import write_ass
@@ -12,13 +15,40 @@ from .subtitles import write_ass
 FONTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts")
 _FONTCONFIG_FILE = None
 
+DEJAVU_ZIP_URL = (
+    "https://github.com/dejavu-fonts/dejavu-fonts/releases/download/"
+    "version_2_37/dejavu-fonts-ttf-2.37.zip"
+)
+
+
+def ensure_fonts():
+    """Make sure at least one TTF is available in FONTS_DIR, downloading the
+    free DejaVu fonts on first use if they are missing (offline installs can
+    drop their own .ttf files into editor/fonts/ instead)."""
+    os.makedirs(FONTS_DIR, exist_ok=True)
+    if any(f.lower().endswith(".ttf") for f in os.listdir(FONTS_DIR)):
+        return True
+    try:
+        with urllib.request.urlopen(DEJAVU_ZIP_URL, timeout=60) as resp:
+            data = resp.read()
+        with zipfile.ZipFile(io.BytesIO(data)) as zf:
+            for name in ("dejavu-fonts-ttf-2.37/ttf/DejaVuSans.ttf",
+                         "dejavu-fonts-ttf-2.37/ttf/DejaVuSans-Bold.ttf"):
+                with zf.open(name) as src, \
+                        open(os.path.join(FONTS_DIR, os.path.basename(name)), "wb") as dst:
+                    dst.write(src.read())
+        return True
+    except Exception:
+        return False
+
 
 def ensure_fontconfig():
-    """Provide a minimal fontconfig config pointing at the bundled fonts so
-    libass works even on systems without fontconfig installed."""
+    """Provide a minimal fontconfig config pointing at the fonts so libass
+    works even on systems without fontconfig installed."""
     global _FONTCONFIG_FILE
     if _FONTCONFIG_FILE:
         return _FONTCONFIG_FILE
+    ensure_fonts()
     cache_dir = os.path.join(tempfile.gettempdir(), "autocut-fontconfig-cache")
     os.makedirs(cache_dir, exist_ok=True)
     conf = f"""<?xml version="1.0"?>

@@ -22,6 +22,7 @@ pip install -r requirements.txt
 ```
 
 ffmpeg est embarqué automatiquement via `imageio-ffmpeg` — rien d'autre à installer.
+Les polices de sous-titres (DejaVu) et le modèle whisper se téléchargent automatiquement au premier usage.
 
 ## ▶️ Utilisation
 
@@ -70,13 +71,13 @@ editor/
   planner.py           moteur de décision (coupes, shorts)
   subtitles.py         whisper, remap temporel, SRT/ASS
   render.py            rendu ffmpeg (segments, concat, passe finale, shorts)
-  fonts/               DejaVu Sans (sous-titres incrustés partout)
+  fonts/               polices pour sous-titres (DejaVu, téléchargées auto au 1er usage)
 static/index.html      interface (vanilla JS, zéro dépendance)
 ```
 
 ## 🔒 Confidentialité
 
-Vos vidéos ne quittent jamais votre machine : traitement local, pas de télémétrie, pas de service tiers. Seul le modèle whisper (~75 Mo en tiny, ~460 Mo en small) est téléchargé une fois depuis Hugging Face lors de la première utilisation des sous-titres.
+Vos vidéos ne quittent jamais votre machine : traitement local, pas de télémétrie, pas de service tiers. Seuls deux téléchargements automatiques ont lieu au premier usage : le modèle whisper (~75 Mo en tiny, ~460 Mo en small, depuis Hugging Face) et les polices libres DejaVu (~1 Mo, depuis GitHub).
 
 ## 🙏 Inspirations
 
