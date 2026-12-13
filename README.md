@@ -12,7 +12,25 @@ pip install -r requirements.txt
 python app.py            # puis ouvrir http://127.0.0.1:8000
 ```
 
-## Utilisation (3 étapes, ~30 secondes d'attention)
+## Utilisation sans PC (100 % navigateur, idéal mobile)
+
+Aucun terminal, aucune commande — tout se passe sur github.com :
+
+1. **Ajoute ta vidéo** : dépôt → bouton **`+`** (ou *Add file*) → *Upload files*
+   → choisis ta vidéo → dans le champ du nom, tape `videos/` devant le nom
+   (ex. `videos/mon_film.mp4`) → *Commit changes*
+2. **Lance le montage** : onglet **Actions** → **« Montage auto (HD STUDIO) »**
+   → **Run workflow** → écris ton brief (ou laisse vide) → **Run workflow**
+3. **Récupère les résultats** : quand le run passe au vert (~5–15 min),
+   ouvre-le → section **Artifacts** → télécharge **resultats-montage.zip**
+   → extrais le ZIP : tes vidéos montées + shorts + sous-titres sont dedans.
+
+> Astuce : essaie d'abord avec `sample/demo.mp4` (vidéo de test incluse)
+> — lance juste le workflow sans rien ajouter.
+
+## Utilisation locale (PC)
+
+## 3 étapes, ~30 secondes d'attention
 
 1. **Glissez votre vidéo** dans la zone de dépôt.
 2. **(Optionnel)** Écrivez une phrase décrivant ce que vous voulez, ex. :

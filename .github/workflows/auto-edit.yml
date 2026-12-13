@@ -1,0 +1,117 @@
+name: Montage auto (HD STUDIO)
+
+on:
+  workflow_dispatch:
+    inputs:
+      video_path:
+        description: "Chemin de la video (vide = derniere video de videos/)"
+        required: false
+        default: ""
+      brief:
+        description: "Decris ce que tu veux (ex: 3 shorts karaoke pour TikTok)"
+        required: false
+        default: ""
+      mode:
+        description: "Mode de montage (auto recommande)"
+        required: false
+        default: "auto"
+        type: choice
+        options: [auto, clean, highlights, full]
+      quality:
+        description: "Qualite de rendu"
+        required: false
+        default: "balanced"
+        type: choice
+        options: [fast, balanced, quality]
+      crop:
+        description: "Format de sortie (vide = auto)"
+        required: false
+        default: ""
+        type: choice
+        options: ["", "9:16", "16:9", "1:1"]
+      shorts_count:
+        description: "Nombre de shorts (0 = auto)"
+        required: false
+        default: "0"
+      shorts_duration:
+        description: "Duree des shorts en secondes (0 = auto)"
+        required: false
+        default: "0"
+      subtitles:
+        description: "Sous-titres IA"
+        required: false
+        default: true
+        type: boolean
+      model_size:
+        description: "Taille du modele de transcription"
+        required: false
+        default: "small"
+        type: choice
+        options: [tiny, base, small, medium]
+      language:
+        description: "Langue de la video (vide = auto)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  edit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer les dependances
+        run: pip install -r requirements.txt
+
+      - name: Trouver la video
+        id: video
+        run: |
+          if [ -n "${{ inputs.video_path }}" ]; then
+            echo "path=${{ inputs.video_path }}" >> "$GITHUB_OUTPUT"
+          else
+            V=$(ls -t videos/*.mp4 videos/*.mov videos/*.mkv videos/*.webm \
+                   videos/*.m4v videos/*.avi 2>/dev/null | head -1 || true)
+            if [ -z "$V" ]; then
+              echo "::error::Aucune video trouvee. Ajoute ta video dans le dossier videos/ du depot."
+              exit 1
+            fi
+            echo "path=$V" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Montage IA
+        env:
+          VIDEO: ${{ steps.video.outputs.path }}
+          BRIEF: ${{ inputs.brief }}
+          MODE: ${{ inputs.mode }}
+          QUALITY: ${{ inputs.quality }}
+          CROP: ${{ inputs.crop }}
+          SHORTS_COUNT: ${{ inputs.shorts_count }}
+          SHORTS_DURATION: ${{ inputs.shorts_duration }}
+          SUBTITLES: ${{ inputs.subtitles }}
+          MODEL_SIZE: ${{ inputs.model_size }}
+          LANGUAGE: ${{ inputs.language }}
+        run: |
+          ARGS=(--input "$VIDEO" --out outputs --mode "$MODE" --quality "$QUALITY" --model-size "$MODEL_SIZE" --shorts-count "$SHORTS_COUNT" --shorts-duration "$SHORTS_DURATION")
+          if [ -n "$BRIEF" ]; then ARGS+=(--brief "$BRIEF"); fi
+          if [ -n "$CROP" ]; then ARGS+=(--crop "$CROP"); fi
+          if [ -n "$LANGUAGE" ]; then ARGS+=(--language "$LANGUAGE"); fi
+          if [ "$SUBTITLES" = "false" ]; then ARGS+=(--no-subtitles); fi
+          python cli.py "${ARGS[@]}"
+
+      - name: Exporter les resultats
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultats-montage
+          path: |
+            outputs/*.mp4
+            outputs/*.srt
+            outputs/*.json
+          if-no-files-found: error
+          retention-days: 7
