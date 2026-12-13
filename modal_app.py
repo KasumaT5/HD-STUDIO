@@ -21,7 +21,7 @@ image = (
         "imageio-ffmpeg>=0.4.9",
         "faster-whisper>=1.0",
         "opencv-python-headless>=4.9",
-        "av<15",
+        "av==14.2.0",
     )
     .add_local_dir(APP_DIR, "/app", copy=True)
 )
