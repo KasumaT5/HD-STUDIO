@@ -257,7 +257,7 @@
     <div class="drop" id="drop">
       <div class="big">📽️</div>
       <div class="t1">Glissez votre vidéo ici</div>
-      <div class="t2">ou cliquez pour parcourir — MP4, MOV, MKV, WEBM, AVI… (audio seul accepté)</div>
+      <div class="t2">ou touchez pour choisir dans votre galerie — MP4, MOV, MKV, WEBM…</div>
     </div>
     <input type="file" id="fileVideo" accept="video/*,audio/*" class="hidden">
     <div class="chip" id="chipVideo">
@@ -383,8 +383,8 @@
   </section>
 
   <footer>
-    <b>HD STUDIO</b> — monteur IA 100&nbsp;% local (ffmpeg · Whisper · OpenCV).<br>
-    Aucune vidéo n'est envoyée sur Internet : tout est traité sur votre machine.
+    <b>HD STUDIO</b> — monteur IA (ffmpeg · Whisper · OpenCV).<br>
+    Ta vidéo n'est jamais partagée : elle est traitée par ce site puis supprimée.
   </footer>
 </div>
 
@@ -456,7 +456,11 @@
     if (b){ $("brief").value = b.getAttribute("data-t"); }
   });
 
-  function updateGo(){ $("go").disabled = !videoFile; }
+  function updateGo(){
+    var btn = $("go");
+    btn.disabled = !videoFile;
+    btn.textContent = videoFile ? "✨ Monter automatiquement" : "① Choisis d'abord ta vidéo";
+  }
   $("go").addEventListener("click", start);
 
   /* ---------- start job ---------- */
@@ -491,13 +495,30 @@
     $("panelRes").style.display = "none";
     $("panelProg").scrollIntoView({behavior:"smooth", block:"start"});
 
-    fetch("/api/upload", {method:"POST", body: fd})
-      .then(function(r){
-        if (!r.ok) return r.json().then(function(j){ throw new Error(j.detail || "Erreur d'envoi"); });
-        return r.json();
-      })
-      .then(function(j){ jobId = j.job_id; poll(); })
-      .catch(function(e){ fail(e.message || String(e)); });
+    var xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/upload");
+    xhr.upload.onprogress = function(e){
+      if (e.lengthComputable){
+        var p = Math.max(1, Math.round(e.loaded / e.total * 100));
+        $("stage").textContent = "Envoi de la vidéo… " + p + "%";
+        $("pct").textContent = p + "%";
+        $("barFill").style.width = p + "%";
+      }
+    };
+    xhr.onload = function(){
+      if (xhr.status >= 200 && xhr.status < 300){
+        try {
+          jobId = JSON.parse(xhr.responseText).job_id;
+          poll();
+        } catch (e){ fail("Réponse invalide du serveur"); }
+      } else {
+        var msg = "Erreur d'envoi (HTTP " + xhr.status + ")";
+        try { msg = JSON.parse(xhr.responseText).detail || msg; } catch (_){}
+        fail(msg);
+      }
+    };
+    xhr.onerror = function(){ fail("Connexion interrompue pendant l'envoi — réessaie"); };
+    xhr.send(fd);
   }
 
   function fail(msg){

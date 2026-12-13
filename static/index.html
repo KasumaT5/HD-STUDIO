@@ -456,11 +456,8 @@
     if (b){ $("brief").value = b.getAttribute("data-t"); }
   });
 
-  function updateGo(){
-    var btn = $("go");
-    btn.disabled = !videoFile;
-    btn.textContent = videoFile ? "✨ Monter automatiquement" : "① Choisis d'abord ta vidéo";
-  }
+  function updateGo(){ var btn = $("go"); btn.disabled = !videoFile; btn.textContent = videoFile ? "✨ Monter automatiquement" : "① Choisis d'abord ta vidéo"; }
+  updateGo();
   $("go").addEventListener("click", start);
 
   /* ---------- start job ---------- */
