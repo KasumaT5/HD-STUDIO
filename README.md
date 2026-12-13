@@ -1,86 +1,111 @@
-# 🎬 AutoCut Studio
+# HD STUDIO — Monteur vidéo IA (100 % local, gratuit)
 
-Monteur vidéo IA **100 % local et gratuit** : déposez une vidéo, l'outil l'analyse et la monte comme un monteur — suppression des silences, coupes aux changements de plans, sous-titres automatiques incrustés et extraction des meilleurs moments en shorts verticaux 9:16.
+Déposez une vidéo, décrivez ce que vous voulez en une phrase — l'IA analyse
+le contenu (son, images, visages, mouvement), choisit un style de montage
+expert et produit : montage nettoyé, film dynamique, shorts verticaux 9:16,
+sous-titres incrustés, musique synchronisée et timeline JSON réimportable.
 
-Aucun compte, aucune clé API, aucun envoi dans le cloud : tout tourne sur votre machine avec **ffmpeg + faster-whisper + numpy**.
-
-## ✨ Fonctionnalités
-
-| Fonction | Description |
-|---|---|
-| 🧹 Nettoyage auto | Coupe les silences et les temps morts (inspiré d'[Auto-Editor](https://github.com/WyattBlue/auto-editor)) |
-| ✂️ Coupes intelligentes | Se cale sur les changements de plans (détection de scènes façon [PySceneDetect](https://github.com/Breakthrough/PySceneDetect)) |
-| 💬 Sous-titres IA | Transcription locale [faster-whisper](https://github.com/SYSTRAN/faster-whisper), incrustation stylée + fichier `.srt` |
-| ⚡ Shorts auto | Détecte les moments les plus forts (énergie audio + activité visuelle) et exporte des clips verticaux 9:16 |
-| 🔊 Son propre | Normalisation loudness EBU R128 (`loudnorm`), fondus d'ouverture/fermeture |
-| 🖥️ Interface web | Glisser-déposer, progression en direct, aperçu vidéo, téléchargement |
-
-## 🚀 Installation
+## Démarrage
 
 ```bash
 pip install -r requirements.txt
+python app.py            # puis ouvrir http://127.0.0.1:8000
 ```
 
-ffmpeg est embarqué automatiquement via `imageio-ffmpeg` — rien d'autre à installer.
-Les polices de sous-titres (DejaVu) et le modèle whisper se téléchargent automatiquement au premier usage.
+## Utilisation (3 étapes, ~30 secondes d'attention)
 
-## ▶️ Utilisation
+1. **Glissez votre vidéo** dans la zone de dépôt.
+2. **(Optionnel)** Écrivez une phrase décrivant ce que vous voulez, ex. :
+   - *« Fais 3 shorts punchy avec sous-titres karaoké pour TikTok »*
+   - *« Nettoie les silences et fais un film dynamique avec musique de fond »*
+   - *« Film cinématique calme avec sous-titres discrets »*
+   Vous pouvez aussi ajouter une musique de fond (l'IA la synchronise et
+   baisse automatiquement son volume sous la voix).
+3. Cliquez **« ✨ Monter automatiquement »** et attendez. C'est tout.
+
+Sans brief, le mode **Auto** décide de tout : type de montage, style,
+format, nombre de shorts.
+
+## Ce que l'IA comprend dans votre brief (FR/EN)
+
+- **Plateforme** : TikTok, YouTube, Shorts, Reels, Instagram…
+- **Intention** : nettoyer, résumer, shorts, film complet
+- **Ambiance** : punchy, dynamique, cinématique, calme, gaming, vlog…
+- **Sous-titres** : karaoké, pop, discrets, aucun
+- **Musique** : ajouter une musique / garder l'audio d'origine
+- **Format** : 9:16, 16:9, 1:1, nombres (« 3 shorts », « 30 secondes »)
+
+## Detections intégrées
+
+| Détection | Usage |
+|---|---|
+| Voix / silences (énergie adaptative) | Cuts nets, trims d'intro/outro |
+| Transcription Whisper (mots horodatés) | Sous-titres, couverture des moments |
+| Scènes (diff d'images numpy) | Coupes alignées aux changements de plan |
+| Mouvement + centroïde (OpenCV) | Recadrage suivi du sujet (sendcmd) |
+| Visages (YuNet) | Reframe prioritaire sur les visages, shorts verticaux |
+| Pics d'énergie + mouvement | Punch-ins, sélection des meilleurs moments |
+
+## Styles automatiques
+
+`talking` (interviews, podcasts) · `dynamic` (vlogs, action) ·
+`cinematic` (plans larges, fondus, Ken Burns) · `gaming` (punch-ins rapides) ·
+`balanced` — inférés à partir des statistiques de la vidéo + du brief,
+puis affinés par l'ambiance demandée.
+
+## Sorties
+
+- `*_main.mp4` — montage principal (silences coupés, punch-ins, reframing)
+- `*_short_N.mp4` — shorts 720×1280 avec sous-titres incrustés
+- `*.srt` — sous-titres exportables
+- `*_timeline.json` — plan de montage complet (segments, shorts, styles)
+
+## API (pour automatiser)
 
 ```bash
-python app.py
+curl -F video=@input.mp4 -F brief="fais 2 shorts karaoké" \
+     http://127.0.0.1:8000/api/upload
+# -> {"job_id": "..."}
+curl http://127.0.0.1:8000/api/job/<job_id>       # statut, progression, résultats
+curl -o out.mp4 http://127.0.0.1:8000/api/file/<job_id>/<fichier>
 ```
 
-Puis ouvrez **http://127.0.0.1:8000**
+## Paramètres (`POST /api/upload`)
 
-1. Déposez votre vidéo (MP4, MOV, MKV, WEBM, AVI…)
-2. Choisissez le mode :
-   - **Nettoyage auto** — film principal sans silences
-   - **Shorts auto** — extraction des meilleurs moments en 9:16
-   - **Complet** — les deux
-3. Réglez l'agressivité des coupes, activez les sous-titres IA (choix du modèle tiny/base/small), définissez le nombre et la durée des shorts
-4. Suivez la progression en direct, prévisualisez et téléchargez les résultats
+| Champ | Défaut | Valeurs |
+|---|---|---|
+| `video` | — | fichier (mp4, mov, mkv, webm, avi, ou audio seul) |
+| `music` | — | fichier audio optionnel (mp3, wav, m4a, flac, ogg) |
+| `brief` | `""` | consigne libre FR/EN (≤ 600 caractères) |
+| `mode` | `auto` | `auto`, `clean`, `highlights`, `full` |
+| `quality` | `balanced` | `fast`, `balanced`, `quality` |
+| `subtitles` | `true` | générer + incruster les sous-titres |
+| `language` | auto | code langue (fr, en…) |
+| `model_size` | `small` | `tiny`, `base`, `small`, `medium` |
+| `shorts_count` | `0` (auto) | 0–10 |
+| `shorts_duration` | `0` (auto) | secondes, 0–180 |
+| `crop` | auto | `""`, `9:16`, `16:9`, `1:1` |
+| `remove_silences` | `true` | coupe des silences |
 
-### API
-
-| Endpoint | Description |
-|---|---|
-| `POST /api/upload` | multipart : `video`, `filename`, `mode`, `sensitivity`, `subtitles`, `model_size`, `shorts_count`, `shorts_duration`… |
-| `GET /api/job/{id}` | statut, progression, étapes, résultats |
-| `GET /api/jobs` | liste des travaux récents |
-| `GET /api/file/{job}/{name}` | téléchargement des fichiers produits |
-
-## 🧠 Comment ça marche
-
-Le pipeline (`editor/`) enchaîne :
-
-1. **Analyse** — probe ffmpeg, courbe d'énergie RMS audio (fenêtres de 0,5 s), détection de changements de plans par différences d'images (frames réduites décodées via pipe ffmpeg + numpy)
-2. **Plan de montage** — moteur de décision déterministe et explicable :
-   - segmentation parole/silence avec seuil adaptatif sur la distribution de loudness
-   - alignement des coupes sur les plans détectés (± 0,25 s) pour éviter les coupes mid-shot
-   - scoring de fenêtres glissantes (énergie audio + densité de plans + couverture parole) pour les shorts
-3. **Transcription** (option) — faster-whisper avec timestamps par mot ; les sous-titres sont **re-calés sur la timeline montée** mot par mot (pas de doublons sur les coupes)
-4. **Rendu** — extraction des segments (x264 veryfast) + concat, puis passe finale : loudnorm, fondus, incrustation des sous-titres (libass + police embarquée), recadrage 9:16 centré pour les shorts
-
-## 📁 Structure
+## Architecture
 
 ```
-app.py                 API FastAPI + interface web
+app.py                  API FastAPI + jobs en arrière-plan
 editor/
-  ffmpeg_utils.py      wrapper ffmpeg (progression, probe)
-  analyze.py           scènes, énergie audio, régions de parole
-  planner.py           moteur de décision (coupes, shorts)
-  subtitles.py         whisper, remap temporel, SRT/ASS
-  render.py            rendu ffmpeg (segments, concat, passe finale, shorts)
-  fonts/               polices pour sous-titres (DejaVu, téléchargées auto au 1er usage)
-static/index.html      interface (vanilla JS, zéro dépendance)
+  understanding.py      brief en langage naturel -> intentions structurées
+  analyze.py            scènes, énergie audio, régions de parole
+  vision.py             mouvement, visages YuNet, courbe de reframing
+  styles.py             presets de montage + styles de sous-titres
+  planner.py            plan de montage (cuts, punch-ins, shorts, crop)
+  subtitles.py          Whisper -> SRT + ASS (karaoké/pop/clean)
+  render.py             rendu ffmpeg (reframe sendcmd, zoompan, ducking)
+  pipeline.py           orchestration complète
+static/index.html       interface web
 ```
 
-## 🔒 Confidentialité
+## Notes techniques
 
-Vos vidéos ne quittent jamais votre machine : traitement local, pas de télémétrie, pas de service tiers. Seuls deux téléchargements automatiques ont lieu au premier usage : le modèle whisper (~75 Mo en tiny, ~460 Mo en small, depuis Hugging Face) et les polices libres DejaVu (~1 Mo, depuis GitHub).
-
-## 🙏 Inspirations
-
-[Auto-Editor](https://github.com/WyattBlue/auto-editor) · [PySceneDetect](https://github.com/Breakthrough/PySceneDetect) · [faster-whisper](https://github.com/SYSTRAN/faster-whisper) · [AutoCut](https://github.com/aelbakh/AutoCut)
-
-Licence : MIT (les polices DejaVu sont sous leur licence libre [Bitstream Vera](https://dejavu-fonts.github.io/License.html)).
+- ffmpeg statique via `imageio-ffmpeg` (aucune installation système requise).
+- Polices DejaVu téléchargées automatiquement au premier rendu sous-titré.
+- Modèle YuNet téléchargé automatiquement (détection de visages).
+- Whisper tourne en `int8` : ~2 Go de RAM suffisent.

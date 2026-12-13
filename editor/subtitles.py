@@ -1,27 +1,12 @@
 """Automatic subtitles with faster-whisper (local, no cloud).
 
-Words are transcribed on the ORIGINAL timeline, then remapped onto the
-edited timeline according to the cut plan so burned-in subs stay in sync.
-Also writes a downloadable .srt.
+Word-level transcription -> remapped onto the edited timeline -> styled
+ASS events (clean / pop / karaoke) + downloadable .srt.
 """
 import threading
 
 _MODEL_CACHE = {}
 _MODEL_LOCK = threading.Lock()
-
-ASS_HEADER = """[Script Info]
-ScriptType: v4.00+
-PlayResX: {w}
-PlayResY: {h}
-WrapStyle: 0
-
-[V4+ Styles]
-Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Auto,{font},{size},&H00FFFFFF,&H00FFFFFF,&H00101010,&H7F000000,-1,0,0,0,100,100,0,0,1,3,1,2,60,60,{marginv},1
-
-[Events]
-Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-"""
 
 
 def _fmt_ts_srt(t):
@@ -51,11 +36,7 @@ def get_model(model_size="small", device="cpu"):
 
 
 def transcribe(audio_or_video_path, model_size="small", language=None, progress_cb=None):
-    """Return list of dicts {start, end, text, words} on the input timeline.
-
-    `words` is a list of {start, end, word} (used for precise sub-clip
-    subtitle remapping).
-    """
+    """Return list of dicts {start, end, text, words} on the input timeline."""
     model = get_model(model_size)
     segments, info = model.transcribe(
         str(audio_or_video_path),
@@ -86,7 +67,6 @@ def transcribe(audio_or_video_path, model_size="small", language=None, progress_
 
 
 def _word_cut_offsets(word, cuts):
-    """Yield (cut_index, word_start_in_cut, word_end_in_cut) overlaps."""
     for i, (cs, ce) in enumerate(cuts):
         s = max(word["start"], cs)
         e = min(word["end"], ce)
@@ -94,12 +74,9 @@ def _word_cut_offsets(word, cuts):
             yield i, s - cs, e - cs
 
 
-def remap_to_cuts(segments, cuts, total_out=0.0, max_event=4.0, max_gap=0.7):
-    """Shift subtitle timings from the original timeline to the edited
-    timeline (after applying cuts), word by word so text spanning several
-    kept regions is split instead of duplicated.
-    Returns flat list of events sorted by output time.
-    """
+def remap_to_cuts(segments, cuts, max_event=4.0, max_gap=0.7):
+    """Shift subtitle timings to the edited timeline word by word, then group
+    words into subtitle events. Events keep word timings for karaoke styling."""
     if not cuts:
         return []
     words = []
@@ -109,17 +86,12 @@ def remap_to_cuts(segments, cuts, total_out=0.0, max_event=4.0, max_gap=0.7):
                 words.append({"start": w["start"], "end": w["end"], "word": w["word"]})
         else:
             words.append({"start": seg["start"], "end": seg["end"],
-                          "word": seg["text"], "whole": True})
+                          "word": seg["text"]})
 
     placed = []
     for w in words:
         for cut_index, s, e in _word_cut_offsets(w, cuts):
-            placed.append({
-                "cut": cut_index,
-                "start": s,
-                "end": e,
-                "word": w["word"],
-            })
+            placed.append({"cut": cut_index, "start": s, "end": e, "word": w["word"]})
     if not placed:
         return []
 
@@ -136,12 +108,12 @@ def remap_to_cuts(segments, cuts, total_out=0.0, max_event=4.0, max_gap=0.7):
         )
         if same_block:
             cur["end"] = p["end"]
-            cur["words"].append(p["word"])
+            cur["words"].append((p["word"], p["start"], p["end"]))
         else:
             if cur is not None:
                 events.append(cur)
             cur = {"cut": p["cut"], "start": p["start"], "end": p["end"],
-                   "words": [p["word"]]}
+                   "words": [(p["word"], p["start"], p["end"])]}
     if cur is not None:
         events.append(cur)
 
@@ -151,14 +123,17 @@ def remap_to_cuts(segments, cuts, total_out=0.0, max_event=4.0, max_gap=0.7):
         cut_out_start.append(acc)
         acc += ce - cs
 
-    return [
-        {
-            "start": round(ev["start"] + cut_out_start[ev["cut"]], 3),
-            "end": round(ev["end"] + cut_out_start[ev["cut"]], 3),
-            "text": " ".join(ev["words"]),
-        }
-        for ev in events
-    ]
+    out = []
+    for ev in events:
+        shift = cut_out_start[ev["cut"]]
+        out.append({
+            "start": round(ev["start"] + shift, 3),
+            "end": round(ev["end"] + shift, 3),
+            "text": " ".join(w for w, _s, _e in ev["words"]),
+            "words": [(w, round(s + shift, 3), round(e + shift, 3))
+                      for w, s, e in ev["words"]],
+        })
+    return out
 
 
 def write_srt(events, path):
@@ -173,19 +148,64 @@ def write_srt(events, path):
     return path
 
 
-def write_ass(events, path, width=1920, height=1080, font_size=None, marginv=60,
+ASS_HEADER = """[Script Info]
+ScriptType: v4.00+
+PlayResX: {w}
+PlayResY: {h}
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Auto,{font},{size},{primary},{secondary},{outline},&H7F000000,{bold},0,0,0,100,100,0,0,1,{outline_px},1,{align},60,60,{marginv},1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+
+
+def _chunks(ev, max_words):
+    words = ev.get("words") or [(w, ev["start"], ev["end"])
+                                for w in ev["text"].split()]
+    for i in range(0, len(words), max_words):
+        yield words[i:i + max_words]
+
+
+def write_ass(events, path, width=1920, height=1080, style=None,
               font="DejaVu Sans"):
-    size = font_size or max(20, int(height * 0.045))
+    """Render styled ASS. style: editor.styles.SubStyle."""
+    from .styles import SubStyle
+
+    st = style or SubStyle()
+    size = max(18, int(height * st.font_size_ratio))
+    outline_px = max(1, int(height * st.outline_px_ratio))
+    marginv = int(height * st.marginv_ratio)
+    vertical = height > width
+    align = 5 if vertical and st.name in ("pop", "karaoke") else st.alignment
+
     with open(path, "w", encoding="utf-8") as f:
-        f.write(ASS_HEADER.format(w=width, h=height, size=size, marginv=marginv,
-                                  font=font))
+        f.write(ASS_HEADER.format(
+            w=width, h=height, font=font, size=size,
+            primary=st.primary, secondary=st.highlight, outline=st.outline,
+            bold=st.bold, outline_px=outline_px, align=align, marginv=marginv,
+        ))
         for ev in events:
-            text = ev["text"].replace("\n", "\\N")
-            f.write(
-                "Dialogue: 0,{s},{e},Auto,,0,0,0,,{t}\n".format(
-                    s=_fmt_ts_ass(ev["start"]),
-                    e=_fmt_ts_ass(ev["end"]),
-                    t=text,
-                )
-            )
+            if st.karaoke and ev.get("words"):
+                for part in _chunks(ev, 12):
+                    t0, t1 = part[0][1], part[-1][2]
+                    parts = []
+                    for word, ws, we in part:
+                        cs = max(5, int(round((we - ws) * 100)))
+                        wtxt = word.upper() if st.uppercase else word
+                        parts.append(f"{{\\k{cs}}}{wtxt}")
+                    text = " ".join(parts).replace("\n", "\\N")
+                    f.write(f"Dialogue: 0,{_fmt_ts_ass(t0)},{_fmt_ts_ass(t1)},Auto,,0,0,0,,{text}\n")
+            else:
+                for part in _chunks(ev, st.words_per_event):
+                    t0, t1 = part[0][1], part[-1][2]
+                    text = " ".join(w for w, _s, _e in part)
+                    if st.uppercase:
+                        text = text.upper()
+                    text = text.replace("\n", "\\N")
+                    f.write(f"Dialogue: 0,{_fmt_ts_ass(t0)},{_fmt_ts_ass(t1)},Auto,,0,0,0,,{text}\n")
     return path

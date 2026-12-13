@@ -3,241 +3,611 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AutoCut Studio — Montage vidéo IA</title>
+<title>HD STUDIO — Monteur vidéo IA</title>
 <style>
   :root{
-    --bg:#0b0e14; --panel:#121826; --panel2:#1a2234; --line:#24304a;
-    --txt:#e8edf7; --muted:#8b98b5; --accent:#6c8cff; --accent2:#9a6cff;
-    --ok:#3ddc97; --warn:#ffb454; --err:#ff6b6b;
+    --bg:#05060f;
+    --glass:rgba(17,21,40,.62);
+    --glass2:rgba(24,30,56,.55);
+    --line:rgba(122,140,255,.16);
+    --txt:#eef1fb;
+    --muted:#96a0c2;
+    --a1:#6c8cff; --a2:#b46cff; --a3:#4de3ff;
+    --ok:#3ddc97; --warn:#ffb454; --err:#ff6b7a;
+    --r:18px;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;min-height:100vh}
-  .wrap{max-width:860px;margin:0 auto;padding:32px 20px 80px}
-  header{text-align:center;margin-bottom:34px}
-  header h1{font-size:2rem;font-weight:800;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
-  header p{color:var(--muted);margin-top:8px;font-size:.95rem}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px}
-  .drop{border:2px dashed var(--line);border-radius:12px;padding:38px 20px;text-align:center;cursor:pointer;transition:.2s}
-  .drop:hover,.drop.over{border-color:var(--accent);background:rgba(108,140,255,.06)}
-  .drop .big{font-size:2.2rem}
-  .drop .t1{margin-top:8px;font-weight:600}
-  .drop .t2{color:var(--muted);font-size:.85rem;margin-top:4px}
-  .file-chip{display:none;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:12px;font-size:.9rem}
-  .file-chip.show{display:flex}
-  .opt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:6px}
-  .opt{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
-  .opt label{display:flex;align-items:center;gap:8px;font-size:.9rem;font-weight:600;cursor:pointer}
-  .opt small{display:block;color:var(--muted);margin-top:3px;font-size:.78rem}
-  select,input[type=number],input[type=text]{background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:.88rem;width:100%;margin-top:7px}
-  input[type=range]{width:100%;accent-color:var(--accent);margin-top:8px}
-  input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;border:none;border-radius:10px;padding:13px 26px;font-size:1rem;font-weight:700;cursor:pointer;width:100%;margin-top:16px;transition:.2s}
-  .btn:hover{filter:brightness(1.12)}
-  .btn:disabled{opacity:.45;cursor:not-allowed}
-  .hidden{display:none}
-  .prog-wrap{margin-top:6px}
-  .prog-head{display:flex;justify-content:space-between;font-size:.88rem;margin-bottom:8px}
-  .stage{color:var(--muted)}
-  .bar{height:12px;background:var(--panel2);border:1px solid var(--line);border-radius:99px;overflow:hidden}
-  .bar>div{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px;transition:width .4s}
-  .log{margin-top:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-family:ui-monospace,Consolas,monospace;font-size:.78rem;color:var(--muted);max-height:130px;overflow-y:auto;white-space:pre-wrap}
-  .err{color:var(--err);font-weight:600;margin-top:10px}
-  .results{margin-top:16px;display:grid;gap:12px}
-  .res{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px}
-  .res .rt{font-weight:700;font-size:.92rem;margin-bottom:10px;display:flex;gap:8px;align-items:center}
-  .tag{font-size:.68rem;padding:2px 8px;border-radius:99px;background:rgba(108,140,255,.15);color:var(--accent)}
-  .tag.short{background:rgba(154,108,255,.15);color:var(--accent2)}
-  .tag.srt{background:rgba(61,220,151,.12);color:var(--ok)}
-  video{width:100%;max-height:420px;border-radius:10px;background:#000}
-  .dl{display:inline-block;margin-top:10px;color:var(--accent);font-weight:600;text-decoration:none;font-size:.9rem}
-  .dl:hover{text-decoration:underline}
-  .stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:.78rem;color:var(--muted)}
-  .stat b{color:var(--txt)}
-  .jobs{margin-top:8px}
-  .job-row{display:flex;justify-content:space-between;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin-top:8px;font-size:.83rem;cursor:pointer}
-  .pill{font-size:.7rem;padding:2px 9px;border-radius:99px}
-  .pill.running{background:rgba(255,180,84,.15);color:var(--warn)}
-  .pill.done{background:rgba(61,220,151,.14);color:var(--ok)}
-  .pill.error{background:rgba(255,107,107,.14);color:var(--err)}
-  h2{font-size:1.05rem;margin-bottom:12px}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);color:var(--txt);
+    font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+    min-height:100vh;overflow-x:hidden;
+  }
+  /* ---------- Aurora background ---------- */
+  .aurora{position:fixed;inset:0;z-index:-1;overflow:hidden}
+  .aurora::before,.aurora::after,.aurora .blob{
+    content:"";position:absolute;border-radius:50%;filter:blur(110px);opacity:.5;
+  }
+  .aurora::before{width:55vw;height:55vw;background:#3140c8;top:-18vw;left:-10vw;animation:drift1 22s ease-in-out infinite alternate}
+  .aurora::after{width:45vw;height:45vw;background:#7a2fd0;bottom:-14vw;right:-8vw;animation:drift2 26s ease-in-out infinite alternate}
+  .aurora .blob{width:34vw;height:34vw;background:#0e6e8c;top:32%;left:58%;opacity:.32;animation:drift3 30s ease-in-out infinite alternate}
+  @keyframes drift1{to{transform:translate(9vw,7vh) scale(1.15)}}
+  @keyframes drift2{to{transform:translate(-8vw,-6vh) scale(1.1)}}
+  @keyframes drift3{to{transform:translate(-6vw,8vh)}}
+  .grain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.05;
+    background-image:radial-gradient(rgba(255,255,255,.7) .5px,transparent .5px);background-size:3px 3px}
+
+  .wrap{max-width:980px;margin:0 auto;padding:36px 20px 90px}
+
+  /* ---------- Header ---------- */
+  header{text-align:center;margin-bottom:30px}
+  .logo{display:inline-flex;align-items:center;gap:12px}
+  .logo .mark{
+    width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:1.35rem;
+    background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 8px 30px rgba(108,140,255,.45);
+  }
+  .logo h1{
+    font-size:2.1rem;font-weight:800;letter-spacing:-.5px;
+    background:linear-gradient(90deg,#fff 10%,var(--a3) 45%,var(--a2) 90%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  header .sub{color:var(--muted);margin-top:10px;font-size:.95rem;max-width:620px;margin-left:auto;margin-right:auto}
+  .badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .badge{
+    font-size:.72rem;font-weight:600;letter-spacing:.4px;padding:5px 12px;border-radius:99px;
+    border:1px solid var(--line);background:var(--glass2);backdrop-filter:blur(12px);color:var(--muted);
+  }
+  .badge b{color:var(--txt)}
+
+  /* ---------- Glass card ---------- */
+  .card{
+    background:var(--glass);border:1px solid var(--line);border-radius:var(--r);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    padding:22px;margin-bottom:18px;
+    box-shadow:0 10px 40px rgba(3,5,16,.45);
+  }
+  .card h2{font-size:1.02rem;font-weight:700;display:flex;align-items:center;gap:9px;margin-bottom:14px}
+  .card h2 .n{
+    width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:.72rem;
+    background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;flex:none;
+  }
+
+  /* ---------- Drop zone ---------- */
+  .drop{
+    border:1.5px dashed rgba(122,140,255,.35);border-radius:14px;padding:34px 20px;text-align:center;
+    cursor:pointer;transition:.22s;background:rgba(10,13,28,.35);
+  }
+  .drop:hover,.drop.over{border-color:var(--a1);background:rgba(108,140,255,.08);transform:translateY(-1px)}
+  .drop .big{font-size:2rem;filter:drop-shadow(0 4px 14px rgba(108,140,255,.5))}
+  .drop .t1{margin-top:8px;font-weight:700}
+  .drop .t2{color:var(--muted);font-size:.82rem;margin-top:4px}
+  .chip{
+    display:none;align-items:center;gap:12px;margin-top:14px;
+    background:rgba(10,13,28,.5);border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:.88rem;
+  }
+  .chip.show{display:flex}
+  .chip .ic{font-size:1.25rem}
+  .chip .meta{flex:1;min-width:0}
+  .chip .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chip .sz{color:var(--muted);font-size:.78rem;margin-top:2px}
+  .chip .x{cursor:pointer;color:var(--muted);border:none;background:none;font-size:1rem;padding:4px}
+  .chip .x:hover{color:var(--err)}
+
+  /* ---------- Brief ---------- */
+  textarea{
+    width:100%;resize:vertical;min-height:84px;border-radius:12px;padding:13px 15px;
+    background:rgba(5,8,20,.55);border:1px solid var(--line);color:var(--txt);
+    font:inherit;font-size:.95rem;line-height:1.5;transition:.2s;
+  }
+  textarea:focus{outline:none;border-color:var(--a1);box-shadow:0 0 0 3px rgba(108,140,255,.15)}
+  .ex-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+  .ex{
+    font-size:.75rem;color:var(--muted);cursor:pointer;padding:6px 11px;border-radius:99px;
+    border:1px solid var(--line);background:rgba(10,13,28,.4);transition:.15s;
+  }
+  .ex:hover{color:var(--txt);border-color:var(--a1);background:rgba(108,140,255,.12)}
+
+  /* ---------- Music ---------- */
+  .music-drop{
+    display:flex;align-items:center;gap:12px;cursor:pointer;margin-top:10px;
+    border:1px dashed rgba(122,140,255,.3);border-radius:12px;padding:13px 16px;transition:.2s;
+    background:rgba(10,13,28,.35);font-size:.88rem;color:var(--muted);
+  }
+  .music-drop:hover,.music-drop.over{border-color:var(--a2);color:var(--txt)}
+
+  /* ---------- Options ---------- */
+  details.adv{margin-top:4px}
+  details.adv summary{
+    cursor:pointer;font-size:.88rem;font-weight:600;color:var(--muted);list-style:none;
+    display:flex;align-items:center;gap:8px;padding:4px 0;user-select:none;
+  }
+  details.adv summary::-webkit-details-marker{display:none}
+  details.adv summary .arr{transition:.2s;font-size:.7rem}
+  details.adv[open] summary .arr{transform:rotate(90deg)}
+  .opt-grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:13px;margin-top:14px;
+  }
+  .opt{background:rgba(10,13,28,.4);border:1px solid var(--line);border-radius:12px;padding:13px 14px}
+  .opt label{display:flex;align-items:center;gap:8px;font-size:.86rem;font-weight:600}
+  .opt small{display:block;color:var(--muted);margin-top:3px;font-size:.75rem;line-height:1.45}
+  select,input[type=number],input[type=text]{
+    background:rgba(5,8,20,.6);color:var(--txt);border:1px solid var(--line);border-radius:9px;
+    padding:8px 10px;font-size:.86rem;width:100%;margin-top:8px;font-family:inherit;
+  }
+  select:focus,input:focus{outline:none;border-color:var(--a1)}
+  .switch{position:relative;width:40px;height:22px;flex:none}
+  .switch input{opacity:0;width:0;height:0}
+  .switch .sl{
+    position:absolute;inset:0;border-radius:99px;background:rgba(122,140,255,.18);
+    border:1px solid var(--line);transition:.2s;cursor:pointer;
+  }
+  .switch .sl::before{
+    content:"";position:absolute;width:16px;height:16px;border-radius:50%;top:2px;left:2px;
+    background:var(--muted);transition:.2s;
+  }
+  .switch input:checked + .sl{background:linear-gradient(90deg,var(--a1),var(--a2));border-color:transparent}
+  .switch input:checked + .sl::before{transform:translateX(18px);background:#fff}
+
+  /* ---------- Button ---------- */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:10px;
+    background:linear-gradient(90deg,var(--a1),var(--a2));color:#fff;border:none;border-radius:13px;
+    padding:15px 28px;font-size:1.02rem;font-weight:800;font-family:inherit;cursor:pointer;width:100%;
+    margin-top:18px;transition:.2s;box-shadow:0 10px 34px rgba(108,140,255,.35);
+  }
+  .btn:hover{filter:brightness(1.13);transform:translateY(-1px)}
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none;filter:none}
+  .btn.ghost{
+    background:rgba(10,13,28,.5);border:1px solid var(--line);box-shadow:none;font-weight:600;
+    font-size:.88rem;padding:11px 20px;width:auto;margin-top:0;
+  }
+  .btn.ghost:hover{border-color:var(--a1)}
+
+  /* ---------- Progress ---------- */
+  #panelProg{display:none}
+  .prog-head{display:flex;justify-content:space-between;align-items:baseline;font-size:.92rem;margin-bottom:12px}
+  .stage{color:var(--muted);font-weight:600}
+  .pct{font-weight:800;font-size:1.15rem;
+    background:linear-gradient(90deg,var(--a3),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .bar{height:10px;background:rgba(10,13,28,.6);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+  .bar>div{
+    height:100%;width:0%;border-radius:99px;transition:width .5s ease;
+    background:linear-gradient(90deg,var(--a1),var(--a2),var(--a3));
+    background-size:200% 100%;animation:shine 1.8s linear infinite;
+  }
+  @keyframes shine{to{background-position:200% 0}}
+  .log{
+    margin-top:13px;background:rgba(3,5,14,.65);border:1px solid var(--line);border-radius:11px;
+    padding:11px 14px;font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:.76rem;
+    color:var(--muted);max-height:150px;overflow-y:auto;white-space:pre-wrap;line-height:1.6;
+  }
+  .log .ln-new{color:var(--a3)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+  .st-chip{
+    font-size:.74rem;font-weight:600;padding:6px 12px;border-radius:99px;
+    border:1px solid rgba(108,140,255,.35);background:rgba(108,140,255,.1);color:#b9c8ff;
+  }
+  .st-chip.g{border-color:rgba(61,220,151,.35);background:rgba(61,220,151,.08);color:#8df0c4}
+  .st-chip.p{border-color:rgba(180,108,255,.35);background:rgba(180,108,255,.1);color:#d7b8ff}
+  .st-chip.c{border-color:rgba(77,227,255,.35);background:rgba(77,227,255,.08);color:#9fe9ff}
+  .err-box{
+    display:none;margin-top:13px;background:rgba(255,107,122,.08);border:1px solid rgba(255,107,122,.4);
+    border-radius:11px;padding:12px 15px;color:var(--err);font-size:.88rem;font-weight:600;
+  }
+
+  /* ---------- Results ---------- */
+  #panelRes{display:none}
+  .res-main video{
+    width:100%;border-radius:13px;background:#000;border:1px solid var(--line);display:block;
+    max-height:440px;
+  }
+  .res-main{margin-bottom:16px}
+  .res-lbl{font-size:.8rem;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin-bottom:9px;display:flex;align-items:center;gap:8px}
+  .res-lbl .dot{width:7px;height:7px;border-radius:50%;background:linear-gradient(135deg,var(--a1),var(--a2))}
+  .shorts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:13px}
+  .short-card{
+    background:rgba(10,13,28,.45);border:1px solid var(--line);border-radius:14px;padding:10px;transition:.2s;
+  }
+  .short-card:hover{border-color:rgba(180,108,255,.5);transform:translateY(-2px)}
+  .short-card video{width:100%;border-radius:9px;background:#000;display:block;aspect-ratio:9/16;object-fit:cover}
+  .short-card .sn{font-size:.74rem;color:var(--muted);margin-top:8px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dl-row{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}
+  .dl{
+    display:inline-flex;align-items:center;gap:8px;font-size:.82rem;font-weight:600;
+    color:var(--txt);text-decoration:none;padding:9px 15px;border-radius:10px;
+    background:rgba(10,13,28,.5);border:1px solid var(--line);transition:.18s;
+  }
+  .dl:hover{border-color:var(--a1);background:rgba(108,140,255,.1)}
+  .done-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px;flex-wrap:wrap}
+
+  footer{
+    text-align:center;color:var(--muted);font-size:.78rem;margin-top:34px;line-height:1.8;
+  }
+  footer b{color:var(--txt)}
+  .hidden{display:none!important}
+
+  @media (max-width:640px){
+    .wrap{padding:24px 14px 70px}
+    .logo h1{font-size:1.6rem}
+    .card{padding:17px}
+  }
 </style>
 </head>
 <body>
+<div class="aurora"><div class="blob"></div></div>
+<div class="grain"></div>
+
 <div class="wrap">
   <header>
-    <h1>🎬 AutoCut Studio</h1>
-    <p>Montage vidéo IA, 100 % local et gratuit — silences coupés, sous-titres automatiques, shorts verticaux.</p>
+    <div class="logo">
+      <div class="mark">🎬</div>
+      <h1>HD&nbsp;STUDIO</h1>
+    </div>
+    <p class="sub">Déposez une vidéo, décrivez ce que vous voulez en une phrase — l'IA analyse, comprend et monte comme un expert. 100&nbsp;% local, gratuit.</p>
+    <div class="badges">
+      <span class="badge"><b>IA</b> transcription Whisper</span>
+      <span class="badge"><b>Vision</b> visages &amp; mouvement</span>
+      <span class="badge"><b>Auto</b> style &amp; plan de montage</span>
+      <span class="badge"><b>9:16</b> shorts verticaux</span>
+    </div>
   </header>
 
-  <div class="card" id="card-upload">
+  <section class="card">
+    <h2><span class="n">1</span> Votre vidéo</h2>
     <div class="drop" id="drop">
-      <div class="big">📤</div>
-      <div class="t1">Dépose ta vidéo ici</div>
-      <div class="t2">MP4, MOV, MKV, WEBM, AVI — ou clique pour parcourir</div>
-      <input type="file" id="file" accept="video/*,audio/*" class="hidden">
+      <div class="big">📽️</div>
+      <div class="t1">Glissez votre vidéo ici</div>
+      <div class="t2">ou cliquez pour parcourir — MP4, MOV, MKV, WEBM, AVI… (audio seul accepté)</div>
     </div>
-    <div class="file-chip" id="chip">📼 <span id="chip-name"></span><span id="chip-size" style="color:var(--muted);margin-left:auto"></span></div>
+    <input type="file" id="fileVideo" accept="video/*,audio/*" class="hidden">
+    <div class="chip" id="chipVideo">
+      <span class="ic">🎞️</span>
+      <span class="meta"><span class="nm" id="vidName"></span><span class="sz" id="vidSize"></span></span>
+      <button class="x" id="vidClear" title="Retirer">✕</button>
+    </div>
+  </section>
 
-    <div class="opt-grid" style="margin-top:16px">
-      <div class="opt">
-        <label>🎯 Mode de montage</label>
-        <select id="mode">
-          <option value="clean">Nettoyage auto (couper les silences)</option>
-          <option value="highlights">Shorts auto (extraire les meilleurs moments)</option>
-          <option value="full">Complet : film nettoyé + shorts</option>
-        </select>
-        <small>Inspiré d'Auto-Editor & des pipelines à shorts</small>
-      </div>
-      <div class="opt">
-        <label>✂️ Agressivité des coupes : <span id="sens-val">1.0</span></label>
-        <input type="range" id="sensitivity" min="0.3" max="2.5" step="0.1" value="1">
-        <small>Plus haut = coupe plus de pauses / bruit de fond</small>
-      </div>
-      <div class="opt">
-        <label><input type="checkbox" id="subtitles"> 💬 Sous-titres IA (whisper)</label>
-        <small>Transcription locale, incrustée + fichier .srt</small>
-        <select id="model_size">
-          <option value="tiny">Modèle tiny (rapide, ~1 Go RAM)</option>
-          <option value="base">Modèle base</option>
-          <option value="small" selected>Modèle small (recommandé)</option>
-        </select>
-      </div>
-      <div class="opt">
-        <label>⚡ Shorts</label>
-        <div style="display:flex;gap:8px">
-          <input type="number" id="shorts_count" value="3" min="1" max="10" title="Nombre de shorts">
-          <input type="number" id="shorts_duration" value="30" min="10" max="90" title="Durée (s)">
+  <section class="card">
+    <h2><span class="n">2</span> Que voulez-vous&nbsp;? <span style="font-weight:400;color:var(--muted);font-size:.8rem">(optionnel — l'IA devine sinon)</span></h2>
+    <textarea id="brief" placeholder="Ex : fais 3 shorts punchy avec sous-titres karaoké pour TikTok, nettoie les silences…"></textarea>
+    <div class="ex-row" id="exRow">
+      <button class="ex" data-t="Fais 3 shorts punchy avec sous-titres karaoké pour TikTok">⚡ 3 shorts karaoké TikTok</button>
+      <button class="ex" data-t="Nettoie les silences et fais un montage dynamique avec musique de fond">🧹 Nettoyage + dynamique + musique</button>
+      <button class="ex" data-t="Fais un film cinématique calme avec sous-titres discrets">🎞️ Film cinématique</button>
+      <button class="ex" data-t="Résume en 2 shorts verticaux de 30 secondes avec sous-titres pop">📱 2 shorts 30 s pop</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">3</span> Musique de fond <span style="font-weight:400;color:var(--muted);font-size:.8rem">(optionnel)</span></h2>
+    <div class="music-drop" id="musicDrop">
+      <span>🎵</span><span id="musicLbl">Ajouter une musique — l'IA la synchronisera et baissera le volume sous la voix</span>
+    </div>
+    <input type="file" id="fileMusic" accept="audio/*" class="hidden">
+  </section>
+
+  <section class="card">
+    <details class="adv" id="adv">
+      <summary><span class="arr">▶</span> Réglages avancés <span style="font-weight:400">(tout est automatique par défaut)</span></summary>
+      <div class="opt-grid">
+        <div class="opt">
+          <label>Mode de montage</label>
+          <small>Auto = l'IA choisit selon votre vidéo et votre brief.</small>
+          <select id="mode">
+            <option value="auto">🤖 Auto (recommandé)</option>
+            <option value="clean">🧹 Nettoyage silences</option>
+            <option value="highlights">⚡ Meilleurs moments (shorts)</option>
+            <option value="full">🎬 Film complet monté</option>
+          </select>
         </div>
-        <small>Nombre et durée cible (secondes), recadrage 9:16 auto</small>
+        <div class="opt">
+          <label>Qualité de rendu</label>
+          <small>Équilibré convient à la plupart des usages.</small>
+          <select id="quality">
+            <option value="fast">⚡ Rapide (aperçu)</option>
+            <option value="balanced" selected>⚖️ Équilibré</option>
+            <option value="quality">💎 Maximum</option>
+          </select>
+        </div>
+        <div class="opt">
+          <label>Format de sortie</label>
+          <small>Auto = suit la plateforme détectée dans votre brief.</small>
+          <select id="crop">
+            <option value="" selected>🤖 Auto</option>
+            <option value="9:16">📱 Vertical 9:16 (TikTok / Shorts)</option>
+            <option value="16:9">🖥️ Horizontal 16:9 (YouTube)</option>
+            <option value="1:1">◾ Carré 1:1 (Instagram)</option>
+          </select>
+        </div>
+        <div class="opt">
+          <label>Modèle de transcription</label>
+          <small>Plus grand = meilleure précision, plus lent.</small>
+          <select id="model_size">
+            <option value="tiny">Très rapide</option>
+            <option value="base">Rapide</option>
+            <option value="small" selected>Équilibré (recommandé)</option>
+            <option value="medium">Précis</option>
+          </select>
+        </div>
+        <div class="opt">
+          <label>Langue de la vidéo</label>
+          <small>Vide = détection automatique.</small>
+          <input type="text" id="language" placeholder="fr, en, es…" maxlength="8">
+        </div>
+        <div class="opt">
+          <label>Nombre de shorts</label>
+          <small>0 = l'IA décide du meilleur nombre.</small>
+          <input type="number" id="shorts_count" value="0" min="0" max="10">
+        </div>
+        <div class="opt">
+          <label>Durée des shorts (s)</label>
+          <small>0 = automatique (15–60 s selon le rythme).</small>
+          <input type="number" id="shorts_duration" value="0" min="0" max="180">
+        </div>
+        <div class="opt">
+          <label>Sous-titres IA</label>
+          <small style="margin-bottom:9px">Générés puis incrustés dans les vidéos.</small>
+          <label class="switch"><input type="checkbox" id="subtitles" checked><span class="sl"></span></label>
+        </div>
+        <div class="opt">
+          <label>Supprimer les silences</label>
+          <small style="margin-bottom:9px">Coupe les passages morts, garde le rythme.</small>
+          <label class="switch"><input type="checkbox" id="remove_silences" checked><span class="sl"></span></label>
+        </div>
       </div>
+    </details>
+    <button class="btn" id="go" disabled>✨ Monter automatiquement</button>
+  </section>
+
+  <section class="card" id="panelProg">
+    <h2><span class="n">⏳</span> Montage en cours</h2>
+    <div class="prog-head">
+      <span class="stage" id="stage">Préparation…</span>
+      <span class="pct" id="pct">0%</span>
     </div>
+    <div class="bar"><div id="barFill"></div></div>
+    <div class="chips" id="styleChips"></div>
+    <div class="log" id="log"></div>
+    <div class="err-box" id="errBox"></div>
+  </section>
 
-    <button class="btn" id="go" disabled>🚀 Lancer le montage IA</button>
-    <div class="err hidden" id="err"></div>
-  </div>
-
-  <div class="card hidden" id="card-prog">
-    <h2 id="jtitle">Montage en cours…</h2>
-    <div class="prog-wrap">
-      <div class="prog-head"><span class="stage" id="stage">…</span><span id="pct">0 %</span></div>
-      <div class="bar"><div id="fill"></div></div>
-      <div class="log" id="log"></div>
-      <div class="stats" id="stats"></div>
+  <section class="card" id="panelRes">
+    <h2><span class="n">✅</span> Résultats</h2>
+    <div id="resMain"></div>
+    <div id="resShorts"></div>
+    <div class="dl-row" id="resFiles"></div>
+    <div class="done-bar">
+      <span style="color:var(--muted);font-size:.84rem" id="resStats"></span>
+      <button class="btn ghost" id="again">↻ Nouveau montage</button>
     </div>
-  </div>
+  </section>
 
-  <div class="card hidden" id="card-res">
-    <h2>✅ Montage terminé</h2>
-    <div class="results" id="results"></div>
-  </div>
-
-  <div class="card" id="card-jobs">
-    <h2>🗂️ Travaux récents</h2>
-    <div class="jobs" id="jobs"><small style="color:var(--muted)">Aucun travail pour l'instant.</small></div>
-  </div>
+  <footer>
+    <b>HD STUDIO</b> — monteur IA 100&nbsp;% local (ffmpeg · Whisper · OpenCV).<br>
+    Aucune vidéo n'est envoyée sur Internet : tout est traité sur votre machine.
+  </footer>
 </div>
 
 <script>
-const $ = id => document.getElementById(id);
-let file = null, pollTimer = null, currentJob = null;
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var videoFile = null, musicFile = null, jobId = null, pollTimer = null;
 
-const drop = $('drop'), fileInput = $('file');
-drop.onclick = () => fileInput.click();
-drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
-drop.ondragleave = () => drop.classList.remove('over');
-drop.ondrop = e => {
-  e.preventDefault(); drop.classList.remove('over');
-  if (e.dataTransfer.files.length) pick(e.dataTransfer.files[0]);
-};
-fileInput.onchange = () => { if (fileInput.files.length) pick(fileInput.files[0]); };
-
-function pick(f){ file = f; $('chip-name').textContent = f.name; $('chip-size').textContent = fmtSize(f.size); $('chip').classList.add('show'); $('go').disabled = false; }
-function fmtSize(b){ return b > 1e9 ? (b/1e9).toFixed(2)+' Go' : (b/1e6).toFixed(1)+' Mo'; }
-
-$('sensitivity').oninput = e => $('sens-val').textContent = parseFloat(e.target.value).toFixed(1);
-
-$('go').onclick = async () => {
-  if (!file) return;
-  $('err').classList.add('hidden');
-  $('go').disabled = true; $('go').textContent = '⏳ Envoi de la vidéo…';
-  const fd = new FormData();
-  fd.append('video', file);
-  fd.append('filename', file.name);
-  fd.append('mode', $('mode').value);
-  fd.append('sensitivity', $('sensitivity').value);
-  fd.append('remove_silences', 'true');
-  fd.append('subtitles', $('subtitles').checked);
-  fd.append('model_size', $('model_size').value);
-  fd.append('shorts_count', $('shorts_count').value);
-  fd.append('shorts_duration', $('shorts_duration').value);
-  try {
-    const r = await fetch('/api/upload', { method:'POST', body: fd });
-    if (!r.ok) { const e = await r.json().catch(()=>({detail:'Erreur serveur'})); throw new Error(e.detail || 'Erreur'); }
-    const d = await r.json();
-    currentJob = d.job_id;
-    $('card-prog').classList.remove('hidden');
-    $('card-res').classList.add('hidden');
-    $('jtitle').textContent = 'Montage en cours — ' + file.name;
-    $('card-prog').scrollIntoView({behavior:'smooth'});
-    if (pollTimer) clearInterval(pollTimer);
-    pollTimer = setInterval(poll, 1000);
-  } catch (e) {
-    $('err').textContent = '⚠️ ' + e.message; $('err').classList.remove('hidden');
-  } finally {
-    $('go').disabled = false; $('go').textContent = '🚀 Lancer le montage IA';
+  /* ---------- helpers ---------- */
+  function fmtSize(b){
+    if (b >= 1073741824) return (b/1073741824).toFixed(2)+" Go";
+    if (b >= 1048576) return (b/1048576).toFixed(1)+" Mo";
+    return Math.max(1, Math.round(b/1024))+" Ko";
   }
-};
-
-async function poll(){
-  if (!currentJob) return;
-  try {
-    const r = await fetch('/api/job/' + currentJob);
-    const j = await r.json();
-    $('stage').textContent = j.stage || '';
-    $('pct').textContent = (j.progress||0) + ' %';
-    $('fill').style.width = (j.progress||0) + '%';
-    $('log').textContent = (j.log||[]).join('\n');
-    $('log').scrollTop = $('log').scrollHeight;
-    if (j.status === 'done'){ clearInterval(pollTimer); pollTimer = null; showResults(j); refreshJobs(); }
-    else if (j.status === 'error'){ clearInterval(pollTimer); pollTimer = null; $('stage').textContent = '❌ ' + (j.error||'Erreur'); refreshJobs(); }
-  } catch(e){}
-}
-
-function showResults(j){
-  $('card-res').classList.remove('hidden');
-  $('card-res').scrollIntoView({behavior:'smooth'});
-  const box = $('results'); box.innerHTML = '';
-  if (j.stats && Object.keys(j.stats).length){
-    $('stats').innerHTML = Object.entries(j.stats).map(([k,v])=>`<span class="stat">${k} : <b>${v}</b></span>`).join('');
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
   }
-  for (const r of j.results || []){
-    const isVid = r.kind !== 'subtitles';
-    const tag = r.kind === 'short' ? '<span class="tag short">SHORT 9:16</span>' : r.kind === 'subtitles' ? '<span class="tag srt">SOUS-TITRES</span>' : '<span class="tag">FILM MONTÉ</span>';
-    const div = document.createElement('div');
-    div.className = 'res';
-    div.innerHTML = `<div class="rt">${tag} <span style="color:var(--muted);font-weight:400">${r.name}</span></div>`
-      + (isVid ? `<video controls preload="metadata" src="${r.url}"></video>` : '')
-      + `<a class="dl" href="${r.url}" download>⬇️ Télécharger ${r.name}</a>`;
-    box.appendChild(div);
-  }
-}
 
-async function refreshJobs(){
-  try {
-    const r = await fetch('/api/jobs'); const jobs = await r.json();
-    const box = $('jobs'); box.innerHTML = '';
-    if (!jobs.length){ box.innerHTML = '<small style="color:var(--muted)">Aucun travail pour l\'instant.</small>'; return; }
-    for (const j of jobs){
-      const div = document.createElement('div');
-      div.className = 'job-row';
-      div.innerHTML = `<span>${j.filename}</span><span class="pill ${j.status}">${j.status} · ${j.progress}%</span>`;
-      div.onclick = () => { currentJob = j.id; $('card-prog').classList.remove('hidden'); if(!pollTimer) pollTimer = setInterval(poll,1000); };
-      box.appendChild(div);
+  /* ---------- video drop ---------- */
+  var drop = $("drop"), fv = $("fileVideo");
+  drop.addEventListener("click", function(){ fv.click(); });
+  drop.addEventListener("dragover", function(e){ e.preventDefault(); drop.classList.add("over"); });
+  drop.addEventListener("dragleave", function(){ drop.classList.remove("over"); });
+  drop.addEventListener("drop", function(e){
+    e.preventDefault(); drop.classList.remove("over");
+    if (e.dataTransfer.files.length) setVideo(e.dataTransfer.files[0]);
+  });
+  fv.addEventListener("change", function(){ if (fv.files.length) setVideo(fv.files[0]); });
+  $("vidClear").addEventListener("click", function(e){
+    e.stopPropagation(); setVideo(null); fv.value = "";
+  });
+  function setVideo(f){
+    videoFile = f;
+    if (f){
+      $("vidName").textContent = f.name;
+      $("vidSize").textContent = fmtSize(f.size);
+      $("chipVideo").classList.add("show");
+      drop.style.display = "none";
+    } else {
+      $("chipVideo").classList.remove("show");
+      drop.style.display = "";
     }
-  } catch(e){}
-}
-refreshJobs();
+    updateGo();
+  }
+
+  /* ---------- music ---------- */
+  var mDrop = $("musicDrop"), fm = $("fileMusic");
+  mDrop.addEventListener("click", function(){ fm.click(); });
+  mDrop.addEventListener("dragover", function(e){ e.preventDefault(); mDrop.classList.add("over"); });
+  mDrop.addEventListener("dragleave", function(){ mDrop.classList.remove("over"); });
+  mDrop.addEventListener("drop", function(e){
+    e.preventDefault(); mDrop.classList.remove("over");
+    if (e.dataTransfer.files.length) setMusic(e.dataTransfer.files[0]);
+  });
+  fm.addEventListener("change", function(){ if (fm.files.length) setMusic(fm.files[0]); });
+  function setMusic(f){
+    musicFile = f;
+    $("musicLbl").innerHTML = f
+      ? "🎵 <b style='color:var(--txt)'>" + esc(f.name) + "</b>&nbsp;· " + fmtSize(f.size) + " — cliquez pour changer"
+      : "Ajouter une musique — l'IA la synchronisera et baissera le volume sous la voix";
+  }
+
+  /* ---------- examples ---------- */
+  document.getElementById("exRow").addEventListener("click", function(e){
+    var b = e.target.closest(".ex");
+    if (b){ $("brief").value = b.getAttribute("data-t"); }
+  });
+
+  function updateGo(){ $("go").disabled = !videoFile; }
+  $("go").addEventListener("click", start);
+
+  /* ---------- start job ---------- */
+  function start(){
+    if (!videoFile) return;
+    var fd = new FormData();
+    fd.append("video", videoFile);
+    fd.append("filename", videoFile.name);
+    if (musicFile){
+      fd.append("music", musicFile);
+      fd.append("music_filename", musicFile.name);
+    }
+    fd.append("brief", $("brief").value.trim());
+    fd.append("mode", $("mode").value);
+    fd.append("quality", $("quality").value);
+    fd.append("subtitles", $("subtitles").checked);
+    fd.append("language", $("language").value.trim());
+    fd.append("model_size", $("model_size").value);
+    fd.append("shorts_count", parseInt($("shorts_count").value || "0", 10));
+    fd.append("shorts_duration", parseFloat($("shorts_duration").value || "0"));
+    fd.append("crop", $("crop").value);
+    fd.append("remove_silences", $("remove_silences").checked);
+
+    $("go").disabled = true;
+    $("errBox").style.display = "none";
+    $("log").textContent = "";
+    $("styleChips").innerHTML = "";
+    $("pct").textContent = "0%";
+    $("barFill").style.width = "0%";
+    $("stage").textContent = "Envoi de la vidéo…";
+    $("panelProg").style.display = "";
+    $("panelRes").style.display = "none";
+    $("panelProg").scrollIntoView({behavior:"smooth", block:"start"});
+
+    fetch("/api/upload", {method:"POST", body: fd})
+      .then(function(r){
+        if (!r.ok) return r.json().then(function(j){ throw new Error(j.detail || "Erreur d'envoi"); });
+        return r.json();
+      })
+      .then(function(j){ jobId = j.job_id; poll(); })
+      .catch(function(e){ fail(e.message || String(e)); });
+  }
+
+  function fail(msg){
+    $("go").disabled = false;
+    $("stage").textContent = "Erreur";
+    $("errBox").textContent = "⚠️ " + msg;
+    $("errBox").style.display = "block";
+  }
+
+  /* ---------- polling ---------- */
+  function poll(){
+    pollTimer = setInterval(function(){
+      fetch("/api/job/" + jobId)
+        .then(function(r){ return r.json(); })
+        .then(render)
+        .catch(function(){});
+    }, 900);
+  }
+
+  function render(j){
+    $("stage").textContent = j.stage || "";
+    $("pct").textContent = Math.round(j.progress) + "%";
+    $("barFill").style.width = j.progress + "%";
+
+    var log = $("log");
+    log.textContent = (j.log || []).join("\n");
+    log.scrollTop = log.scrollHeight;
+
+    var st = j.style || {};
+    var chips = [];
+    if (st.preset) chips.push('<span class="st-chip">🎨 Style : ' + esc(st.preset) + "</span>");
+    if (st.sub_style) chips.push('<span class="st-chip p">💬 Sous-titres : ' + esc(st.sub_style) + "</span>");
+    if (j.stats){
+      var s = j.stats;
+      if (s.input_duration) chips.push('<span class="st-chip c">⏱️ ' + fmtDur(s.input_duration) + " → " + fmtDur(s.output_duration) + "</span>");
+      if (s.silence_removed > 0.5) chips.push('<span class="st-chip g">✂️ ' + fmtDur(s.silence_removed) + " de silences coupés</span>");
+      if (s.segments) chips.push('<span class="st-chip">🧩 ' + s.segments + " segments</span>");
+    }
+    $("styleChips").innerHTML = chips.join("");
+
+    if (j.status === "error"){ clearInterval(pollTimer); fail(j.error || "Erreur inconnue"); return; }
+    if (j.status === "done"){ clearInterval(pollTimer); showResults(j); }
+  }
+
+  function fmtDur(s){
+    s = Math.round(Number(s) || 0);
+    if (s >= 3600) return Math.floor(s/3600) + "h" + String(Math.floor((s%3600)/60)).padStart(2,"0");
+    if (s >= 60) return Math.floor(s/60) + "m" + String(s%60).padStart(2,"0");
+    return s + " s";
+  }
+
+  /* ---------- results ---------- */
+  function showResults(j){
+    $("stage").textContent = "Terminé ✓";
+    $("pct").textContent = "100%";
+    $("barFill").style.width = "100%";
+
+    var main = (j.results || []).filter(function(r){ return r.kind === "main"; });
+    var shorts = (j.results || []).filter(function(r){ return r.kind === "short"; });
+    var files = (j.results || []).filter(function(r){ return r.kind === "subtitles" || r.kind === "timeline"; });
+
+    var rm = $("resMain");
+    if (main.length){
+      rm.innerHTML =
+        '<div class="res-lbl"><span class="dot"></span>Montage principal</div>' +
+        '<video controls preload="metadata" src="' + esc(main[0].url) + '"></video>';
+    } else { rm.innerHTML = ""; }
+
+    var rs = $("resShorts");
+    if (shorts.length){
+      var g = '<div class="res-lbl" style="margin-top:16px"><span class="dot"></span>Shorts verticaux (' + shorts.length + ')</div><div class="shorts-grid">';
+      shorts.forEach(function(s){
+        g += '<div class="short-card"><video controls preload="metadata" src="' + esc(s.url) + '"></video>' +
+             '<div class="sn">' + esc(s.name) + "</div></div>";
+      });
+      g += "</div>";
+      rs.innerHTML = g;
+    } else { rs.innerHTML = ""; }
+
+    var icons = {subtitles:"💬", timeline:"🗂️"};
+    var labels = {subtitles:"Sous-titres (.srt)", timeline:"Timeline (.json)"};
+    var rf = "";
+    files.forEach(function(f){
+      rf += '<a class="dl" href="' + esc(f.url) + '" download>' + (icons[f.kind] || "📄") + " " + (labels[f.kind] || esc(f.name)) + "</a>";
+    });
+    main.forEach(function(f){ rf += '<a class="dl" href="' + esc(f.url) + '" download>⬇️ Télécharger le montage</a>'; });
+    shorts.forEach(function(f, i){ rf += '<a class="dl" href="' + esc(f.url) + '" download>⬇️ Short ' + (i+1) + "</a>"; });
+    $("resFiles").innerHTML = rf;
+
+    var s = j.stats || {};
+    var bits = [];
+    if (s.input_duration) bits.push(fmtDur(s.input_duration) + " en entrée → " + fmtDur(s.output_duration) + " en sortie");
+    if (s.segments) bits.push(s.segments + " segments");
+    $("resStats").textContent = bits.join(" · ");
+
+    $("panelRes").style.display = "";
+    $("go").disabled = false;
+    $("panelRes").scrollIntoView({behavior:"smooth", block:"start"});
+  }
+
+  $("again").addEventListener("click", function(){
+    $("panelRes").style.display = "none";
+    $("panelProg").style.display = "none";
+    setVideo(null); fv.value = "";
+    $("brief").value = "";
+    setMusic(null); fm.value = "";
+    $("go").disabled = true;
+    window.scrollTo({top:0, behavior:"smooth"});
+  });
+})();
 </script>
 </body>
 </html>
